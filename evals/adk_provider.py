@@ -18,7 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from google.adk.runners import InMemoryRunner  # noqa: E402
 from google.genai import types  # noqa: E402
 
-from weather_agent.agent import root_agent  # noqa: E402
+from weather_agent.agent import build_agent  # noqa: E402
 
 APP_NAME = "weather_agent_eval"
 
@@ -34,7 +34,10 @@ def call_api(prompt: str, options: dict | None = None, context: dict | None = No
 
 async def _invoke(prompt: str, config: dict) -> dict:
     user_id = config.get("user_id", "promptfoo")
-    runner = InMemoryRunner(agent=root_agent, app_name=APP_NAME)
+    # `config.model` lets one provider file back several model columns; without
+    # it the agent falls back to OPENROUTER_MODEL.
+    agent = build_agent(config.get("model"))
+    runner = InMemoryRunner(agent=agent, app_name=APP_NAME)
     session = await runner.session_service.create_session(
         app_name=APP_NAME, user_id=user_id
     )

@@ -79,22 +79,33 @@ def get_current_time(city: str) -> dict:
     }
 
 
-root_agent = Agent(
-    name="weather_agent",
-    model=LiteLlm(
-        model=f"openrouter/{MODEL}",
-        api_base=API_BASE,
-        temperature=0,
-    ),
-    description="Answers questions about the weather and local time in a city.",
-    instruction=(
-        "You are a concise weather and time assistant.\n"
-        "- Use the `get_weather` and `get_current_time` tools to answer; never"
-        " invent readings from your own knowledge.\n"
-        "- If a tool returns an error, tell the user plainly that you have no"
-        " data for that city and list the cities you do cover:"
-        " New York, London, Tokyo, Sydney.\n"
-        "- Keep answers to one or two sentences. No preamble."
-    ),
-    tools=[get_weather, get_current_time],
-)
+def build_agent(model: str | None = None) -> Agent:
+    """Builds the agent, optionally overriding the model slug.
+
+    Args:
+        model: OpenRouter slug without the `openrouter/` prefix, e.g.
+            "deepseek/deepseek-chat". Defaults to OPENROUTER_MODEL.
+    """
+    return Agent(
+        name="weather_agent",
+        model=LiteLlm(
+            model=f"openrouter/{model or MODEL}",
+            api_base=API_BASE,
+            temperature=0,
+        ),
+        description="Answers questions about the weather and local time in a city.",
+        instruction=(
+            "You are a concise weather and time assistant.\n"
+            "- Use the `get_weather` and `get_current_time` tools to answer; never"
+            " invent readings from your own knowledge.\n"
+            "- If a tool returns an error, tell the user plainly that you have no"
+            " data for that city and list the cities you do cover:"
+            " New York, London, Tokyo, Sydney.\n"
+            "- Keep answers to one or two sentences. No preamble."
+        ),
+        tools=[get_weather, get_current_time],
+    )
+
+
+# `adk run` / `adk web` discover this module-level symbol.
+root_agent = build_agent()

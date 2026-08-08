@@ -5,16 +5,25 @@ description: Google ADK weather agent — DeepSeek via LiteLLM/OpenRouter
 prompts:
   - '{{query}}'
 
+# Same provider file twice: promptfoo keys a run on id+config, and `label`
+# names the column. Add more entries to compare more models.
 providers:
   - id: file://adk_provider.py
-    label: adk-deepseek
+    label: adk-v4-flash
     config:
       # Run the provider inside this repo's uv venv, not the system python.
       pythonExecutable: .venv/bin/python
+      model: deepseek/deepseek-v4-flash
+  - id: file://adk_provider.py
+    label: adk-deepseek-chat
+    config:
+      pythonExecutable: .venv/bin/python
+      model: deepseek/deepseek-chat
 
 defaultTest:
   options:
-    # Model-graded asserts use the same DeepSeek model through OpenRouter.
+    # Grader is pinned to one model on purpose: if it varied per provider the
+    # comparison would be measuring graders as much as candidates.
     provider: openrouter:deepseek/deepseek-v4-flash
   assert:
     # Inline python expression: the last expression's value is the result.

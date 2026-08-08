@@ -70,6 +70,16 @@ this repo's uv venv. Because npm scripts always run from the repo root, that
 relative path resolves correctly — invoke the eval via `npm run eval` rather
 than calling `promptfoo` from inside `evals/`.
 
+**Comparing models.** The config lists `file://adk_provider.py` twice with
+different `config.model` values; promptfoo keys a run on id+config, so each one
+becomes its own column (named by `label`) and every test runs against both.
+`weather_agent.agent.build_agent(model)` is what makes this work — the provider
+builds an agent per call from `config.model` instead of importing the
+module-level `root_agent`, which is fixed at `OPENROUTER_MODEL`. The `llm-rubric`
+grader in `defaultTest` stays pinned to one model on purpose, so the comparison
+measures candidates and not graders. `--filter-providers <regex>` re-runs a
+single column.
+
 **Grading tool choice.** `metadata.tools_called` is visible to code assertions
 as `context["metadata"]`, so a test can assert the agent called
 `get_current_time` and *not* `get_weather` — a behavior that text assertions
@@ -124,6 +134,6 @@ promptfoo provider.
 - **Multi-turn tests:** `adk_provider.py` creates one session per call; to test
   a conversation, send several turns through `runner.run_async` reusing the same
   `session.id`.
-- **Compare models:** add a second entry under `providers:` with a different
-  `config`, or point one provider at `openrouter:deepseek/...` directly to
-  compare "agent with tools" vs "bare model".
+- **Compare models:** add another entry under `providers:` with a different
+  `config.model` (see below), or point one provider at `openrouter:deepseek/...`
+  directly to compare "agent with tools" vs "bare model".
