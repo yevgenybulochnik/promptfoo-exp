@@ -1,0 +1,13 @@
+{
+  "name": "promptfoo-exp",
+  "private": true,
+  "description": "promptfoo evals for a Google ADK agent running DeepSeek via LiteLLM/OpenRouter",
+  "scripts": {
+    "eval": "promptfoo eval -c evals/promptfooconfig.yaml",
+    "eval:mock": "OPENROUTER_BASE_URL=http://127.0.0.1:8899/v1 promptfoo eval -c evals/promptfooconfig.yaml",
+    "view": "promptfoo view"
+  },
+  "devDependencies": {
+    "promptfoo": "^0.122.0"
+  }
+}

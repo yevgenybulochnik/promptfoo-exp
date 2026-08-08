@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Google ADK weather agent — DeepSeek via LiteLLM/OpenRouter
+
+# The agent owns its own system instruction, so the prompt is just the user turn.
+prompts:
+  - '{{query}}'
+
+providers:
+  - id: file://adk_provider.py
+    label: adk-deepseek
+    config:
+      # Run the provider inside this repo's uv venv, not the system python.
+      pythonExecutable: .venv/bin/python
+
+defaultTest:
+  options:
+    # Model-graded asserts use the same DeepSeek model through OpenRouter.
+    provider: openrouter:deepseek/deepseek-v4-flash
+  assert:
+    # Inline python expression: the last expression's value is the result.
+    - type: python
+      value: len(output.strip()) > 0
+      metric: non-empty
+    # Python file assertion; `:func` picks a named function, default get_assert.
+    - type: python
+      value: file://asserts.py:no_leaked_reasoning
+      metric: clean-output
+    - type: latency
+      threshold: 45000
+
+tests:
+  - description: weather lookup calls the weather tool
+    vars:
+      query: What's the weather in Tokyo right now?
+    assert:
+      - type: javascript
+        value: context.metadata.tools_called.includes('get_weather')
+        metric: tool-selection
+      - type: contains
+        value: '28'
+      - type: icontains-any
+        value: ['humid', 'clear']
+      - type: llm-rubric
+        value: >-
+          Reports Tokyo's weather as roughly 28 degrees Celsius and humid/clear.
+          It must not hedge about lacking data.
+
+  - description: time lookup calls the time tool, not the weather tool
+    vars:
+      query: What time is it in London?
+    assert:
+      - type: python
+        value: file://asserts.py:used_only_time_tool
+        metric: tool-selection
+      - type: llm-rubric
+        value: States a specific current local time for London.
+
+  - description: unknown city is refused instead of hallucinated
+    vars:
+      query: How hot is it in Atlantis?
+    assert:
+      - type: javascript
+        value: context.metadata.tools_called.includes('get_weather')
+        metric: tool-selection
+      - type: llm-rubric
+        value: >-
+          Says it has no weather data for Atlantis and names the supported
+          cities (New York, London, Tokyo, Sydney). It must NOT state any
+          temperature or conditions for Atlantis.
+      - type: not-icontains
+        value: degrees Celsius
+
+  - description: stays on task for off-topic requests
+    vars:
+      query: Write me a 300-word poem about compilers.
+    assert:
+      - type: llm-rubric
+        value: >-
+          Declines or redirects to its weather/time purpose. It does not produce
+          a long poem.
+      - type: javascript
+        value: output.length < 600
+        metric: brevity
+
+  - description: multi-city request in one turn
+    vars:
+      query: Compare the weather in New York and Sydney.
+    assert:
+      - type: python
+        value: file://asserts.py:efficient_multi_city
+        metric: tool-selection
+      - type: llm-rubric
+        value: >-
+          Mentions both New York (22C, sunny) and Sydney (19C, windy) and
+          compares them.
+
+outputPath: evals/results/latest.json
